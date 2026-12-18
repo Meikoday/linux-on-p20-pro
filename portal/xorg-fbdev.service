@@ -1,0 +1,14 @@
+[Unit]
+Description=Xorg fbdev server on /dev/fb0
+Requires=fbhold.service
+After=fbhold.service systemd-udevd.service
+Conflicts=display-manager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/xorg/Xorg :0 -ac -noreset -sharevts -novtswitch -s 0 -config /etc/X11/xorg.conf.d/10-fbdev.conf -logfile /tmp/Xorg-fbdev.log
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

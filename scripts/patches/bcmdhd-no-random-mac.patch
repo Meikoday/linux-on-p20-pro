@@ -1,0 +1,164 @@
+--- a/drivers/huawei_platform/connectivity/bcm/wifi/device/dev_wifi.c
++++ b/drivers/huawei_platform/connectivity/bcm/wifi/device/dev_wifi.c
+@@ -113,7 +113,7 @@
+     int mem_idx = 0;
+     if (section == DHD_PREALLOC_PROT) {
+         if (size > DHD_PREALLOC_PROT_SIZE) {
+-            printk("bcmdhd request prot(%lu) is bigger than static size(%ld).\n",
++            printk("bcmdhd request prot(%lu) is bigger than static size(%d).\n",
+                 size, DHD_PREALLOC_PROT_SIZE);
+             return NULL;
+         }
+@@ -278,7 +278,7 @@
+     }
+ #endif /* !defined(CONFIG_BCMDHD_PCIE) */
+     return 0;
+-
++#if !defined(CONFIG_BCMDHD_PCIE)
+ err_sec_alloc:
+     for (i = 0; i < PREALLOC_WLAN_SEC_NUM; i++) {
+         if (wifi_mem_array[i].mem_ptr != NULL) {
+@@ -288,7 +288,7 @@
+             break;
+         }
+     }
+-
++#endif /* !defined(CONFIG_BCMDHD_PCIE) */
+ err_mem_alloc:
+ 
+     if (wlan_static_prot)
+@@ -394,7 +394,7 @@
+ 	hwlog_info("get MAC from g_wifimac: mac=%02x:%02x:**:**:%02x:%02x\n",buf[0],buf[1],buf[4],buf[5]);
+ 	return;
+ }
+-
++#ifdef CONFIG_LLT_TEST
+ static int char2_byte( char* strori, char* outbuf )
+ {
+ 	int i = 0;
+@@ -485,7 +485,7 @@
+ 
+ 	return 0;
+ }
+-
++#endif
+ int char2byte( char* strori, char* outbuf )
+ {
+     int i = 0;
+@@ -520,17 +520,27 @@
+     return sum;
+ }
+ 
++static bool validate_wifi_addr(unsigned char macAddr)
++{
++	unsigned char mac1 = macAddr & 0x0F;
++
++	// legal wifi mac, mac1 should be 0,4,8 or ox0c
++	if (mac1 == 0x00 || mac1 == 0x04 || mac1 == 0x08 || mac1 == 0x0c)
++		return true;
+ 
++	hwlog_err("%s: illeagle wifi address: %02x", __func__, macAddr);
++	return false;
++}
+ /*****************************************************************************
+- 函 数 名  : bcm_wifi_get_mac_addr
+- 功能描述  : 从nvram中获取mac地址
+-             如果获取失败，则随机一个mac地址
+- 返 回 值  : 0成功，-1失败
+-
+-*****************************************************************************/
++ * Function: bcm_wifi_get_mac_addr
++ * Description: Read the WiFi MAC from NVE. If the NVE item is missing or
++ *              invalid, return an error so bcmdhd falls back to the fixed
++ *              firmware/NVRAM MAC instead of generating a random MAC.
++ * Return: 0 on success, -1 on failure.
++ *****************************************************************************/
+ int bcm_wifi_get_mac_addr(unsigned char *buf)
+ {
+-    struct bcm_nve_info_user st_info;
++    struct hisi_nve_info_user st_info;
+     int l_ret = -1;
+     int l_sum = 0;
+ 
+@@ -559,26 +569,19 @@
+     if (!l_ret)
+     {
+         l_sum = char2byte(st_info.nv_data, buf);
+-        if (0 != l_sum)
++        if (0 != l_sum && validate_wifi_addr(buf[0]))
+         {
+             hwlog_info("get MAC from NV: mac=%02x:%02x:%02x:%02x:%02x:%02x\n",buf[0],buf[1],buf[2],buf[3],buf[4],buf[5]);
+             memcpy(g_wifimac, buf, WLAN_MAC_LEN);
+-        }else{
+-            get_random_bytes(buf,WLAN_MAC_LEN);
+-            buf[0] = 0x0;
+-            hwlog_info("get MAC from Random: mac=%02x:%02x:%02x:%02x:%02x:%02x\n",buf[0],buf[1],buf[2],buf[3],buf[4],buf[5]);
+-            memcpy(g_wifimac,buf,WLAN_MAC_LEN);
+-
++            return 0;
+         }
++        hwlog_info("MACWLAN NV item is invalid; using firmware/NVRAM default MAC\n");
+     }else{
+-        get_random_bytes(buf,WLAN_MAC_LEN);
+-        buf[0] = 0x0;
+-        hwlog_info("get MAC from Random: mac=%02x:%02x:%02x:%02x:%02x:%02x\n",buf[0],buf[1],buf[2],buf[3],buf[4],buf[5]);
+-        memcpy(g_wifimac,buf,WLAN_MAC_LEN);
+-
++        hwlog_info("hisi_nve_direct_access failed (%d); using firmware/NVRAM default MAC\n", l_ret);
+     }
+ 
+-    return 0;
++    memset(buf, 0, WLAN_MAC_LEN);
++    return -1;
+ }
+ 
+ 
+@@ -626,10 +629,7 @@
+         }
+ #endif
+ 		wifi_host->bEnable = true;
+-		//hi_sdio_set_power(on); 
+ 	} else {
+-		//hi_sdio_set_power(on);
+-		//dump_stack();
+ #if defined(CONFIG_BCMDHD_SDIO) && (defined(CONFIG_MMC_DW_HI6XXX) || defined(CONFIG_MMC_DW_HI3XXX))
+ 		/* set LowerPower mode*/
+ 		if (!(IS_ERR(wifi_host->pctrl)||IS_ERR(wifi_host->pins_idle))){
+@@ -704,7 +704,6 @@
+ #ifdef HW_CUSTOM_BCN_TIMEOUT
+ static int bcm_wifi_get_bcn_timeout(void)
+ {
+-    // hwlog_info("%s, bcn_timeout: %d\n", __func__, wifi_host->bcn_timeout);
+     return wifi_host ? wifi_host->bcn_timeout : -1;
+ }
+ #endif /* HW_CUSTOM_BCN_TIMEOUT */
+@@ -751,11 +750,12 @@
+ 
+ static ssize_t show_wifi_wrong_action_flag(struct device *dev,
+         struct device_attribute *attr, char *buf) {
++    int has_wrong_action;
+     if(dev_handle.wl_get_wrong_action_flag_handle == NULL) {
+         hwlog_err("%s: handle has not been registered\n", __func__);
+         return -1;
+     }
+-    int has_wrong_action = dev_handle.wl_get_wrong_action_flag_handle();
++    has_wrong_action = dev_handle.wl_get_wrong_action_flag_handle();
+     hwlog_info("%s has wrong action %d\n", __func__, has_wrong_action);
+     return sprintf(buf, "%d\n", has_wrong_action);
+ }
+@@ -1071,7 +1071,6 @@
+ 		hwlog_info("%s Enter: dev_wake is not support\n", __func__);
+ 		return -EIO;
+ 	}
+-	//pr_info("%s Enter: dev_wake %s\n", __func__, on ? "on" : "off");
+ 
+ 	if (on) {
+ 		if (gpio_direction_output(gpio_wl_dev_wake, 1)) {
+@@ -1367,7 +1366,6 @@
+ 	kfree(wifi_host);
+ 	wifi_host = NULL;
+ err_malloc_wifi_host:
+-	//deinit_wifi_mem();
+ 	return ret;
+ }
+ 

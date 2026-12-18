@@ -1,0 +1,13 @@
+[Unit]
+Description=Turn on hisi display backlight after Chromium renders
+After=yizhi-kiosk.service
+Requires=yizhi-kiosk.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/local/bin/display-on.py
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

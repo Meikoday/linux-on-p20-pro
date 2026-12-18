@@ -1,0 +1,13 @@
+[Unit]
+Description=P20 Pro display power manager and idle timeout
+After=local-fs.target fbhold.service xorg-fbdev.service NetworkManager.service
+Wants=fbhold.service xorg-fbdev.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u /usr/local/bin/p20pro-power-manager.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

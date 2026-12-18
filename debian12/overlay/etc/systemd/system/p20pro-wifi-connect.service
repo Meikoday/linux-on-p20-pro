@@ -1,0 +1,15 @@
+[Unit]
+Description=P20 Pro WiFi auto-connect (reload config every boot)
+After=NetworkManager.service local-fs.target
+Wants=NetworkManager.service
+ConditionPathExists=/usr/bin/nmcli
+
+[Service]
+Type=simple
+Environment=P20PRO_CONFIG=/etc/p20pro/config.ini
+ExecStart=/usr/bin/python3 -u /usr/local/bin/p20pro-wifi-connect.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

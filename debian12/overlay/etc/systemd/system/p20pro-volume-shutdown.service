@@ -1,0 +1,12 @@
+[Unit]
+Description=P20 Pro volume-up + volume-down 5s hold shutdown
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u /usr/local/bin/p20pro-volume-shutdown.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Persist and preserve P20 Pro WiFi MAC
+After=systemd-udevd.service
+Before=NetworkManager.service
+Wants=systemd-udevd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/p20pro-wifi-mac.py
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+[Unit]
+Description=Chromium kiosk for Yizhi status portal
+Requires=fbhold.service xorg-fbdev.service yizhi-portal.service
+After=fbhold.service xorg-fbdev.service yizhi-portal.service
+
+[Service]
+Type=simple
+User=user
+Group=user
+RuntimeDirectory=user/1000
+RuntimeDirectoryMode=0700
+Environment=DISPLAY=:0
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=HOME=/home/user
+ExecStartPre=/usr/local/bin/wait-kiosk.sh
+ExecStartPre=/bin/mkdir -p /home/user/.config/yizhi-chromium
+ExecStart=/usr/bin/chromium --kiosk --window-size=1080,2240 --window-position=0,0 --force-device-scale-factor=1 --no-sandbox --disable-gpu --disable-gpu-compositing --disable-accelerated-2d-canvas --disable-dev-shm-usage --no-first-run --no-default-browser-check --disable-session-crashed-bubble --disable-infobars --hide-scrollbars --password-store=basic --user-data-dir=/home/user/.config/yizhi-chromium http://127.0.0.1:1111/
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

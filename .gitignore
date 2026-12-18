@@ -1,0 +1,29 @@
+# Local secrets / credentials (never commit)
+config.ini
+**/config.ini
+!examples/config.ini.example
+**/shadow
+**/shadow-
+**/gshadow
+**/gshadow-
+**/ssh_host_*_key
+**/id_rsa
+**/id_ed25519
+**/*.pem
+**/*.key
+
+# Private build outputs and large images
+.tmp-*/
+build/
+artifacts/
+logs/
+downloads/
+reference/
+src/
+debian12/rootfs/
+images/*.sparse.img
+images/*.sparse.img.sha256
+
+# Python caches
+__pycache__/
+*.pyc

@@ -1,0 +1,13 @@
+[Unit]
+Description=Grow root ext4 filesystem to fill userdata partition
+After=local-fs.target
+ConditionPathExists=/dev/sdd64
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/grow-rootfs.sh
+TimeoutStartSec=300
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

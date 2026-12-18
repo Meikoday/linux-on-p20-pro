@@ -1,0 +1,15 @@
+[Unit]
+Description=Hold hisi fb0 open before Xorg fbdev probe
+After=local-fs.target
+Before=xorg-fbdev.service
+ConditionPathExists=/dev/fb0
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/bin/python3 -u /usr/local/bin/fbhold.py
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

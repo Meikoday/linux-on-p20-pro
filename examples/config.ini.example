@@ -1,0 +1,5 @@
+# Example configuration for /etc/p20pro/config.ini
+# Copy to the device, replace the values, and set mode 0600 root:root.
+# V10 re-reads this file on every boot and also detects runtime edits.
+WifiSSID=YourSSID
+WifiPassword=YourPassword
